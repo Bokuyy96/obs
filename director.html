@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OBS Director View</title>
+<style>
+:root{
+  --bg1:#0a1530; --bg2:#0f2352; --card:#112a63; --line:#2b4a96; --text:#e9eefc; --muted:#8fa3d6;
+  --yellow:#e8e92c; --ok:#33d6a6; --warn:#ff5a4f;
+  --font:"Bahnschrift","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:var(--font);color:var(--text);background:linear-gradient(180deg,var(--bg1),var(--bg2));}
+body{padding:16px;max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:44px;height:44px;border-radius:10px;background:var(--yellow);color:#1b1b00;display:grid;place-items:center;font-weight:700;font-size:22px}
+.brand b{display:block;font-size:20px}
+.brand small{color:var(--muted);font-size:12px}
+.right{display:flex;align-items:center;gap:10px}
+.conn{font-size:13px;font-weight:600;color:var(--muted)}
+.conn.on{color:var(--ok)}
+.conn i{display:inline-block;width:9px;height:9px;border-radius:50%;background:currentColor;margin-right:6px}
+.ibtn{background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:8px;width:40px;height:40px;font:inherit;font-size:18px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
+#setup{display:flex;flex-wrap:wrap;gap:8px;align-items:end;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+#setup[hidden]{display:none}
+label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+input{background:var(--bg1);border:1px solid var(--line);color:var(--text);border-radius:6px;padding:8px 10px;font:inherit;width:140px}
+.go{background:var(--yellow);color:#1b1b00;border:0;border-radius:6px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer}
+#msg{font-size:13px;color:#ffd166;min-height:16px}
+.now{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.lbl{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.lbl i{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.title{font-size:26px;font-weight:700;line-height:1.15;margin:8px 0 4px;overflow-wrap:anywhere}
+.meta{font-size:12px;color:var(--muted);display:flex;gap:14px}
+.timer{margin-top:16px;border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:rgba(5,12,32,.35)}
+.trow{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.trow b{color:var(--text);font-variant-numeric:tabular-nums}
+.big{font-size:clamp(72px,22vw,140px);font-weight:700;text-align:center;color:var(--yellow);font-variant-numeric:tabular-nums;line-height:1.05;margin:6px 0 10px}
+.big.soon{color:var(--warn)}
+.bar{height:8px;background:rgba(255,255,255,.12);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--yellow)}
+.big.soon + .bar i{background:var(--warn)}
+.sub{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:8px;font-variant-numeric:tabular-nums}
+.toggle{width:100%;margin-top:12px;background:rgba(43,74,150,.45);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:10px;font:inherit;font-size:13px;cursor:pointer}
+.soonmsg{text-align:center;font-size:13px;font-weight:700;color:var(--warn);height:18px;margin-top:10px}
+.next{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;display:flex;gap:14px;align-items:center}
+.next .info{flex:1;min-width:0}
+.next .nt{font-size:18px;font-weight:600;margin-top:4px;overflow-wrap:anywhere}
+.badge{font-size:11px;font-weight:700;color:var(--ok);border:1px solid var(--ok);border-radius:5px;padding:2px 8px}
+.thumb{width:120px;aspect-ratio:16/9;background:#050c20;border-radius:6px;overflow:hidden;flex:none;display:grid;place-items:center;font-size:11px;color:var(--muted)}
+.thumb img{width:100%;height:100%;object-fit:contain}
+.ibtn.off{opacity:.45}
+.pop{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);width:min(92vw,520px);background:#3a0f14;border:1px solid var(--warn);border-radius:12px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:10;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.pop[hidden]{display:none}
+.pop b{display:block;font-size:16px}
+.pop small{color:#ffb4ae;font-size:12px}
+.pop button{background:var(--warn);color:#2a0705;border:0;border-radius:8px;padding:10px 14px;font:inherit;font-weight:700;cursor:pointer;flex:none}
+.next select{margin-top:8px;background:var(--bg1);border:1px solid var(--line);color:var(--text);border-radius:6px;padding:7px 8px;font:inherit;font-size:13px;max-width:100%}
+footer{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);padding:0 4px}
+@media (max-width:420px){.next{flex-direction:column;align-items:stretch}.thumb{width:100%}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="logo">D</div><div><b>OBS Director</b><small>Tampilan monitor media</small></div></div>
+  <div class="right">
+    <span class="conn" id="conn"><i></i><span id="connT">Terputus</span></span>
+    <button class="ibtn" id="cfg" aria-label="Pengaturan koneksi">⚙</button>
+    <button class="ibtn" id="vib" aria-label="Getar" aria-pressed="true" title="Getar 10 detik terakhir">📳</button>
+    <button class="ibtn" id="fs" aria-label="Layar penuh">⛶</button>
+  </div>
+</header>
+
+<form id="setup">
+  <label>Alamat OBS<input id="host" value="localhost"></label>
+  <label>Port<input id="port" type="number" value="4455"></label>
+  <label>Password<input id="pw" type="password" autocomplete="off"></label>
+  <button class="go" id="go" type="submit">Hubungkan</button>
+</form>
+<div id="msg" role="status"></div>
+
+<section class="now">
+  <div class="lbl"><i></i>Sedang diputar</div>
+  <div class="title" id="nTitle">Belum ada media di Program</div>
+  <div class="meta"><span id="nScene">Scene –</span><span id="nState">–</span></div>
+  <div class="timer">
+    <div class="trow"><span id="tLbl">Sisa waktu</span><span>Total <b id="tTotal">--:--</b></span></div>
+    <div class="big" id="big">--:--</div>
+    <div class="bar"><i id="fill"></i></div>
+    <div class="sub"><span>Berjalan <b id="sEl">--:--</b></span><span>Sisa <b id="sRe">--:--</b></span></div>
+    <button class="toggle" id="tog" type="button">Ganti ke waktu berjalan</button>
+    <div class="soonmsg" id="soon"></div>
+  </div>
+</section>
+
+<section class="next">
+  <div class="info">
+    <div class="lbl">Berikutnya · <span id="xScene">Preview</span></div>
+    <div class="nt" id="xTitle">–</div>
+    <div class="meta" style="margin-top:6px"><span class="badge" id="xBadge">PREVIEW</span><span id="xState">–</span><span id="xDur"></span></div>
+    <select id="xSel" aria-label="Pilih scene berikutnya"><option value="">Otomatis</option></select>
+  </div>
+  <div class="thumb" id="xThumb">Preview</div>
+</section>
+
+<div class="pop" id="pop" role="alertdialog" aria-live="assertive" aria-label="Peringatan media hampir berakhir" hidden>
+  <div><b id="popT">Media berakhir dalam 10 detik</b><small>Perangkat bergetar tiap detik</small></div>
+  <button id="popOff" type="button">Matikan getar</button>
+</div>
+
+<footer><span>OBS Director View</span><span>Sinkron <b id="sync">–</b> ms</span></footer>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const MEDIA = ["ffmpeg_source", "vlc_source"];
+  const STATES = { PLAYING: "Diputar", PAUSED: "Jeda", STOPPED: "Berhenti", ENDED: "Selesai", OPENING: "Membuka", BUFFERING: "Buffering", NONE: "Kosong", ERROR: "Error" };
+  let ws, pending = {}, rid = 0, timers = [], connected = false, showElapsed = false;
+  const canVib = "vibrate" in navigator;
+  let vibOn = canVib, lastVibSec = null;
+  try { if (localStorage.getItem("obsvib") === "0") vibOn = false; } catch {}
+  let manual = "", sceneList = [], sceneKey = "", sceneAt = 0, nextCache = null, nextAt = 0;
+  let kinds = {}, lastShot = 0, shotBusy = false, shotName = "";
+
+  try { const s = JSON.parse(localStorage.getItem("obsdir") || "{}"); if (s.host) $("host").value = s.host; if (s.port) $("port").value = s.port; } catch {}
+
+  const fmt = ms => {
+    if (ms == null || ms < 0) return "--:--";
+    const s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60, p = n => String(n).padStart(2, "0");
+    return (h ? h + ":" + p(m) : p(m)) + ":" + p(x);
+  };
+  const sha = async t => btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))));
+  const say = t => $("msg").textContent = t || "";
+
+  function req(type, data) {
+    return new Promise((res, rej) => {
+      if (!ws || ws.readyState !== 1) return rej(new Error("Tidak terhubung"));
+      const id = "r" + (++rid);
+      pending[id] = { res, rej };
+      ws.send(JSON.stringify({ op: 6, d: { requestType: type, requestId: id, requestData: data || {} } }));
+      setTimeout(() => { if (pending[id]) { delete pending[id]; rej(new Error("Timeout")); } }, 5000);
+    });
+  }
+
+  function setConn(on) {
+    connected = on;
+    $("conn").className = "conn" + (on ? " on" : "");
+    $("connT").textContent = on ? "Terhubung" : "Terputus";
+    $("go").textContent = on ? "Putuskan" : "Hubungkan";
+    $("setup").hidden = on;
+  }
+
+  function connect() {
+    say("Menghubungkan…");
+    try { localStorage.setItem("obsdir", JSON.stringify({ host: $("host").value, port: $("port").value })); } catch {}
+    try { ws = new WebSocket(`ws://${$("host").value.trim() || "localhost"}:${$("port").value || 4455}`); } catch { say("Alamat tidak valid."); return; }
+    ws.onerror = () => say("Gagal terhubung. Pastikan OBS terbuka dan WebSocket Server aktif.");
+    ws.onclose = e => { stop(); setConn(false); if (e.code === 4009) say("Password salah."); };
+    ws.onmessage = async ev => {
+      const m = JSON.parse(ev.data);
+      if (m.op === 0) {
+        const o = { rpcVersion: 1 }, a = m.d.authentication;
+        if (a) o.authentication = await sha(await sha($("pw").value + a.salt) + a.challenge);
+        ws.send(JSON.stringify({ op: 1, d: o }));
+      } else if (m.op === 2) { setConn(true); say(""); start(); }
+      else if (m.op === 7) {
+        const p = pending[m.d.requestId]; if (!p) return; delete pending[m.d.requestId];
+        m.d.requestStatus.result ? p.res(m.d.responseData || {}) : p.rej(new Error(m.d.requestStatus.comment || "Gagal"));
+      }
+    };
+  }
+  function stop() { timers.forEach(clearInterval); timers = []; pending = {}; }
+  function start() { tick(); timers.push(setInterval(tick, 500)); }
+
+  // Kumpulkan media di sebuah scene (masuk ke scene bersarang 1-2 tingkat)
+  async function mediaIn(scene, depth = 0) {
+    const out = [];
+    let r; try { r = await req("GetSceneItemList", { sceneName: scene }); } catch { return out; }
+    for (const it of r.sceneItems) {
+      if (!it.sceneItemEnabled) continue;
+      if (it.inputKind && MEDIA.includes(it.inputKind)) out.push({ name: it.sourceName, scene });
+      else if (it.sourceType === "OBS_SOURCE_TYPE_SCENE" && depth < 2) out.push(...await mediaIn(it.sourceName, depth + 1));
+    }
+    return out;
+  }
+  async function status(name) {
+    try { const s = await req("GetMediaInputStatus", { inputName: name }); return { name, state: (s.mediaState || "").replace("OBS_MEDIA_STATE_", ""), dur: s.mediaDuration, cur: s.mediaCursor }; }
+    catch { return { name, state: "NONE", dur: null, cur: null }; }
+  }
+
+  async function tick() {
+    const t0 = performance.now();
+    try {
+      const pgm = (await req("GetCurrentProgramScene")).currentProgramSceneName;
+      let pvw = null; try { pvw = (await req("GetCurrentPreviewScene")).currentPreviewSceneName; } catch {}
+      const pm = await mediaIn(pgm);
+      const ps = await Promise.all(pm.map(m => status(m.name)));
+      // pilih media yang sedang diputar; jika tidak ada, yang pertama
+      let cur = ps.find(s => s.state === "PLAYING") || ps.find(s => s.state === "PAUSED") || ps[0];
+      $("nScene").textContent = "Scene Program: " + pgm;
+      drawNow(cur);
+
+      if (Date.now() - nextAt > 1500) { nextCache = await pickNext(pgm, pvw); nextAt = Date.now(); }
+      drawNext(nextCache);
+      $("sync").textContent = Math.round(performance.now() - t0);
+    } catch (e) { say(e.message); }
+  }
+
+  function drawNow(s) {
+    const big = $("big");
+    if (!s) {
+      $("nTitle").textContent = "Belum ada media di Program"; $("nState").textContent = "–";
+      big.textContent = "--:--"; big.classList.remove("soon"); $("fill").style.width = "0"; $("soon").textContent = "";
+      $("tTotal").textContent = $("sEl").textContent = $("sRe").textContent = "--:--"; return;
+    }
+    const left = s.dur != null && s.cur != null ? s.dur - s.cur : null;
+    $("nTitle").textContent = s.name;
+    $("nState").textContent = STATES[s.state] || s.state;
+    $("tTotal").textContent = fmt(s.dur);
+    $("sEl").textContent = fmt(s.cur);
+    $("sRe").textContent = fmt(left);
+    big.textContent = showElapsed ? fmt(s.cur) : fmt(left);
+    const soon = s.state === "PLAYING" && left != null && left <= 10000;
+    big.classList.toggle("soon", soon);
+    $("soon").textContent = soon ? "MEDIA SEGERA BERAKHIR" : "";
+    const sec = left != null ? Math.ceil(left / 1000) : null;
+    $("pop").hidden = !(soon && vibOn);
+    if (soon && sec != null) {
+      $("popT").textContent = "Media berakhir dalam " + Math.max(sec, 0) + " detik";
+      if (vibOn && sec >= 1 && sec <= 10 && sec !== lastVibSec) { lastVibSec = sec; navigator.vibrate(sec === 1 ? [500] : [150]); }
+    } else lastVibSec = null;
+    $("fill").style.width = s.dur ? Math.min(100, s.cur / s.dur * 100) + "%" : "0";
+  }
+
+  // Daftar scene sesuai urutan di panel Scenes OBS (atas ke bawah)
+  async function sceneNames() {
+    if (Date.now() - sceneAt < 3000 && sceneList.length) return sceneList;
+    const r = await req("GetSceneList");
+    sceneList = r.scenes.slice().sort((x, y) => y.sceneIndex - x.sceneIndex).map(x => x.sceneName);
+    sceneAt = Date.now();
+    const key = sceneList.join("|");
+    if (key !== sceneKey) {
+      sceneKey = key;
+      const sel = $("xSel");
+      sel.replaceChildren(new Option("Otomatis", ""), ...sceneList.map(n => new Option(n, n)));
+      sel.value = sceneList.includes(manual) ? manual : "";
+      if (!sceneList.includes(manual)) manual = "";
+    }
+    return sceneList;
+  }
+  async function pack(scene, how) {
+    const seen = new Set(), names = [];
+    (await mediaIn(scene)).forEach(m => { if (!seen.has(m.name)) { seen.add(m.name); names.push(m.name); } });
+    if (!names.length) return null;
+    return { scene, how, media: await Promise.all(names.map(status)) };
+  }
+  // Prioritas: pilihan manual -> scene Preview (Studio Mode) -> scene berikutnya di daftar yang berisi media
+  async function pickNext(pgm, pvw) {
+    const list = await sceneNames();
+    if (manual && list.includes(manual)) { const r = await pack(manual, "MANUAL"); if (r) return r; }
+    if (pvw && pvw !== pgm) { const r = await pack(pvw, "PREVIEW"); if (r) return r; }
+    const i = list.indexOf(pgm);
+    for (let k = 1; k < list.length; k++) {
+      const n = list[(i + k) % list.length];
+      if (n === pgm) break;
+      const r = await pack(n, "URUTAN"); if (r) return r;
+    }
+    return null;
+  }
+
+  function drawNext(n) {
+    if (!n) {
+      $("xScene").textContent = "–"; $("xTitle").textContent = "Tidak ada scene berikutnya dengan media";
+      $("xState").textContent = "–"; $("xDur").textContent = ""; $("xBadge").textContent = "–";
+      $("xThumb").textContent = "Preview"; shotName = ""; return;
+    }
+    const f = n.media[0];
+    $("xScene").textContent = "Scene: " + n.scene;
+    $("xTitle").textContent = f.name + (n.media.length > 1 ? "  +" + (n.media.length - 1) + " media lain" : "");
+    $("xBadge").textContent = n.how;
+    $("xState").textContent = STATES[f.state] || f.state;
+    $("xDur").textContent = f.dur != null ? "Durasi " + fmt(f.dur) : "";
+    if (shotName !== n.scene || Date.now() - lastShot > 4000) shot(n.scene);
+  }
+
+  async function shot(name) {
+    if (shotBusy) return; shotBusy = true;
+    try {
+      const r = await req("GetSourceScreenshot", { sourceName: name, imageFormat: "jpg", imageWidth: 320, imageHeight: 180, imageCompressionQuality: 50 });
+      const img = new Image(); img.alt = "Preview " + name; img.src = r.imageData;
+      $("xThumb").replaceChildren(img); shotName = name; lastShot = Date.now();
+    } catch {} finally { shotBusy = false; }
+  }
+
+  $("setup").addEventListener("submit", e => { e.preventDefault(); connected ? ws.close() : connect(); });
+  $("cfg").addEventListener("click", () => { $("setup").hidden = !$("setup").hidden; });
+  $("tog").addEventListener("click", () => {
+    showElapsed = !showElapsed;
+    $("tLbl").textContent = showElapsed ? "Waktu berjalan" : "Sisa waktu";
+    $("tog").textContent = showElapsed ? "Ganti ke sisa waktu" : "Ganti ke waktu berjalan";
+  });
+  function setVib(on, test) {
+    vibOn = on && canVib;
+    try { localStorage.setItem("obsvib", vibOn ? "1" : "0"); } catch {}
+    $("vib").classList.toggle("off", !vibOn);
+    $("vib").setAttribute("aria-pressed", String(vibOn));
+    if (!vibOn && canVib) navigator.vibrate(0);
+    if (vibOn && test) navigator.vibrate(200);
+    if (!vibOn) $("pop").hidden = true;
+  }
+  if (!canVib) { $("vib").disabled = true; $("vib").title = "Perangkat atau browser ini tidak mendukung getar"; }
+  setVib(vibOn, false);
+  $("vib").addEventListener("click", () => setVib(!vibOn, true));
+  $("popOff").addEventListener("click", () => setVib(false, false));
+  $("xSel").addEventListener("change", e => { manual = e.target.value; nextAt = 0; shotName = ""; });
+  $("fs").addEventListener("click", () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); });
+})();
+</script>
+</body>
+</html>
